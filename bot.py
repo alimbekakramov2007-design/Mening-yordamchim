@@ -2,15 +2,11 @@ import logging
 import json
 import os
 from telegram import Update, ReplyKeyboardMarkup
-from telegram.ext import (
-    ApplicationBuilder, CommandHandler, MessageHandler,
-    ContextTypes, filters, ConversationHandler
-)
+from telegram.ext import Updater, CommandHandler, MessageHandler, Filters, ConversationHandler
 
 TOKEN = os.environ.get("BOT_TOKEN", "YOUR_TOKEN_HERE")
 
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
 
 DATA_FILE = "data.json"
 
@@ -32,42 +28,34 @@ main_keyboard = ReplyKeyboardMarkup([
     ["ℹ️ Yordam"]
 ], resize_keyboard=True)
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "👋 Salom! Men sizning shaxsiy yordamchingizman.\n\n"
-        "🎯 Maqsadlar\n📅 Uchrashuvlar\n⏰ Eslatmalar",
-        reply_markup=main_keyboard
-    )
+def start(update, context):
+    update.message.reply_text("👋 Salom! Men sizning shaxsiy yordamchingizman.\n\n🎯 Maqsadlar\n📅 Uchrashuvlar\n⏰ Eslatmalar", reply_markup=main_keyboard)
 
-async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "📖 Menyudan foydalaning!",
-        reply_markup=main_keyboard
-    )
+def help_command(update, context):
+    update.message.reply_text("📖 Menyudan foydalaning!", reply_markup=main_keyboard)
 
-async def goals_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def goals_menu(update, context):
     data = load_data()
     goals = data.get("goals", [])
     if goals:
         text = "🎯 Maqsadlar:\n\n"
         for i, g in enumerate(goals, 1):
-            status = "✅" if g.get("done") else "⭕"
-            text += f"{status} {i}. {g['text']}\n"
+            text += f"{'✅' if g.get('done') else '⭕'} {i}. {g['text']}\n"
         text += "\nYangi maqsad yozing:"
     else:
         text = "🎯 Maqsad yo'q.\nBirinchi maqsadingizni yozing:"
-    await update.message.reply_text(text)
+    update.message.reply_text(text)
     return ADD_GOAL
 
-async def add_goal(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def add_goal(update, context):
     text = update.message.text
     data = load_data()
     data["goals"].append({"text": text, "done": False})
     save_data(data)
-    await update.message.reply_text(f"✅ Maqsad qo'shildi: {text}", reply_markup=main_keyboard)
+    update.message.reply_text(f"✅ Maqsad qo'shildi: {text}", reply_markup=main_keyboard)
     return ConversationHandler.END
 
-async def meetings_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def meetings_menu(update, context):
     data = load_data()
     meetings = data.get("meetings", [])
     if meetings:
@@ -77,24 +65,24 @@ async def meetings_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         text += "\nYangi uchrashuv nomi:"
     else:
         text = "📅 Uchrashuv yo'q.\nUchrashuv nomini yozing:"
-    await update.message.reply_text(text)
+    update.message.reply_text(text)
     return ADD_MEETING_NAME
 
-async def add_meeting_name(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def add_meeting_name(update, context):
     context.user_data["meeting_name"] = update.message.text
-    await update.message.reply_text(f"Qachon? (masalan: Ertaga soat 14:00):")
+    update.message.reply_text("Qachon? (masalan: Ertaga soat 14:00):")
     return ADD_MEETING_TIME
 
-async def add_meeting_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def add_meeting_time(update, context):
     name = context.user_data.get("meeting_name", "")
     time_text = update.message.text
     data = load_data()
     data["meetings"].append({"name": name, "time": time_text})
     save_data(data)
-    await update.message.reply_text(f"✅ Uchrashuv: {name} — {time_text}", reply_markup=main_keyboard)
+    update.message.reply_text(f"✅ Uchrashuv: {name} — {time_text}", reply_markup=main_keyboard)
     return ConversationHandler.END
 
-async def reminders_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def reminders_menu(update, context):
     data = load_data()
     reminders = data.get("reminders", [])
     if reminders:
@@ -104,24 +92,24 @@ async def reminders_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         text += "\nYangi eslatma matni:"
     else:
         text = "⏰ Eslatma yo'q.\nEslatma matnini yozing:"
-    await update.message.reply_text(text)
+    update.message.reply_text(text)
     return ADD_REMINDER_TEXT
 
-async def add_reminder_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def add_reminder_text(update, context):
     context.user_data["reminder_text"] = update.message.text
-    await update.message.reply_text("Qachon eslatay?:")
+    update.message.reply_text("Qachon eslatay?:")
     return ADD_REMINDER_TIME
 
-async def add_reminder_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def add_reminder_time(update, context):
     text = context.user_data.get("reminder_text", "")
     time_text = update.message.text
     data = load_data()
     data["reminders"].append({"text": text, "time": time_text})
     save_data(data)
-    await update.message.reply_text(f"✅ Eslatma: {text} — {time_text}", reply_markup=main_keyboard)
+    update.message.reply_text(f"✅ Eslatma: {text} — {time_text}", reply_markup=main_keyboard)
     return ConversationHandler.END
 
-async def show_all(update: Update, context: ContextTypes.DEFAULT_TYPE):
+def show_all(update, context):
     data = load_data()
     text = "📋 Barcha ma'lumotlar:\n\n"
     goals = data.get("goals", [])
@@ -136,47 +124,48 @@ async def show_all(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text += f"\n⏰ Eslatmalar ({len(reminders)}):\n"
     for i, r in enumerate(reminders, 1):
         text += f"  🔔 {i}. {r['text']} — {r['time']}\n"
-    await update.message.reply_text(text, reply_markup=main_keyboard)
+    update.message.reply_text(text, reply_markup=main_keyboard)
 
-async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("❌ Bekor qilindi.", reply_markup=main_keyboard)
+def cancel(update, context):
+    update.message.reply_text("❌ Bekor qilindi.", reply_markup=main_keyboard)
     return ConversationHandler.END
 
 def main():
-    app = ApplicationBuilder().token(TOKEN).build()
+    updater = Updater(TOKEN)
+    dp = updater.dispatcher
 
     goal_conv = ConversationHandler(
-        entry_points=[MessageHandler(filters.Regex("^🎯 Maqsadlar$"), goals_menu)],
-        states={ADD_GOAL: [MessageHandler(filters.TEXT & ~filters.COMMAND, add_goal)]},
+        entry_points=[MessageHandler(Filters.regex("^🎯 Maqsadlar$"), goals_menu)],
+        states={ADD_GOAL: [MessageHandler(Filters.text & ~Filters.command, add_goal)]},
         fallbacks=[CommandHandler("cancel", cancel)]
     )
     meeting_conv = ConversationHandler(
-        entry_points=[MessageHandler(filters.Regex("^📅 Uchrashuvlar$"), meetings_menu)],
+        entry_points=[MessageHandler(Filters.regex("^📅 Uchrashuvlar$"), meetings_menu)],
         states={
-            ADD_MEETING_NAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, add_meeting_name)],
-            ADD_MEETING_TIME: [MessageHandler(filters.TEXT & ~filters.COMMAND, add_meeting_time)],
+            ADD_MEETING_NAME: [MessageHandler(Filters.text & ~Filters.command, add_meeting_name)],
+            ADD_MEETING_TIME: [MessageHandler(Filters.text & ~Filters.command, add_meeting_time)],
         },
         fallbacks=[CommandHandler("cancel", cancel)]
     )
     reminder_conv = ConversationHandler(
-        entry_points=[MessageHandler(filters.Regex("^⏰ Eslatmalar$"), reminders_menu)],
+        entry_points=[MessageHandler(Filters.regex("^⏰ Eslatmalar$"), reminders_menu)],
         states={
-            ADD_REMINDER_TEXT: [MessageHandler(filters.TEXT & ~filters.COMMAND, add_reminder_text)],
-            ADD_REMINDER_TIME: [MessageHandler(filters.TEXT & ~filters.COMMAND, add_reminder_time)],
+            ADD_REMINDER_TEXT: [MessageHandler(Filters.text & ~Filters.command, add_reminder_text)],
+            ADD_REMINDER_TIME: [MessageHandler(Filters.text & ~Filters.command, add_reminder_time)],
         },
         fallbacks=[CommandHandler("cancel", cancel)]
     )
 
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("help", help_command))
-    app.add_handler(goal_conv)
-    app.add_handler(meeting_conv)
-    app.add_handler(reminder_conv)
-    app.add_handler(MessageHandler(filters.Regex("^📋 Hammasi$"), show_all))
-    app.add_handler(MessageHandler(filters.Regex("^ℹ️ Yordam$"), help_command))
+    dp.add_handler(CommandHandler("start", start))
+    dp.add_handler(CommandHandler("help", help_command))
+    dp.add_handler(goal_conv)
+    dp.add_handler(meeting_conv)
+    dp.add_handler(reminder_conv)
+    dp.add_handler(MessageHandler(Filters.regex("^📋 Hammasi$"), show_all))
+    dp.add_handler(MessageHandler(Filters.regex("^ℹ️ Yordam$"), help_command))
 
-    print("✅ Bot ishga tushdi!")
-    app.run_polling()
+    updater.start_polling()
+    updater.idle()
 
 if __name__ == "__main__":
     main()
